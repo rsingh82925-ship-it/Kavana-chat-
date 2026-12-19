@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Kavana Studio</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; background: #070709; color: #f5f5f7;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      padding-bottom: 98px;
+    }
+    body.light { background: #f4f4f6; color: #111115; }
+    .login-screen {
+      position: fixed; inset: 0; z-index: 100; background: #070709;
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .login-card {
+      width: 100%; max-width: 420px; background: #121216;
+      border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 22px;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 20; background: #09090c;
+      padding: 12px 16px 8px; border-bottom: 1px solid rgba(255,255,255,0.09);
+    }
+    body.light .topbar { background: #ffffff; border-bottom-color: rgba(0,0,0,0.1); }
+    .brand-row { display: flex; justify-content: space-between; align-items: center; }
+    .brand { font-size: 26px; font-weight: 800; }
+    .streak { background: #1b1b22; padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: 13px; }
+    body.light .streak { background: #e9e9ef; }
+    .tabs { display: flex; gap: 18px; overflow-x: auto; margin-top: 10px; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab { background: none; border: none; color: #9a9aa6; font-size: 15px; font-weight: 600; padding: 6px 2px 10px; white-space: nowrap; cursor: pointer; }
+    .tab.active { color: #f5f5f7; border-bottom: 3px solid #9e2a3b; }
+    body.light .tab.active { color: #111115; }
+    .container { padding: 14px 16px; max-width: 680px; margin: 0 auto; }
+    .box { background: #121216; border: 1px solid rgba(255,255,255,0.09); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    body.light .box { background: #ffffff; border-color: rgba(0,0,0,0.1); }
+    .hero-title { font-size: 21px; font-weight: 800; margin: 0 0 8px; }
+    .label { display: block; font-size: 12px; color: #9a9aa6; margin: 6px 0 5px; font-weight: 600; }
+    .meta { font-size: 12px; color: #9a9aa6; margin-top: 4px; }
+    .btn-primary { background: #7c1f2b; color: #fff; border: none; border-radius: 12px; padding: 12px 16px; font-weight: 700; cursor: pointer; width: 100%; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .card { cursor: pointer; }
+    .poster {
+      aspect-ratio: 3 / 4; border-radius: 14px; background: #1b1b22;
+      background-size: cover; background-position: center;
+      border: 1px solid rgba(255,255,255,0.1);
+      display: flex; align-items: flex-end; justify-content: flex-start;
+      padding: 10px; font-weight: 800; font-size: 14px; overflow: hidden;
+    }
+    .poster-label { background: rgba(0,0,0,0.62); padding: 4px 8px; border-radius: 8px; }
+    .dock {
+      position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+      width: min(94vw, 450px); background: #16161d; border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 999px; display: grid; grid-template-columns: repeat(5, 1fr);
+      align-items: center; padding: 6px 8px; z-index: 30;
+    }
+    body.light .dock { background: #ffffff; border-color: rgba(0,0,0,0.12); }
+    .dock button { background: none; border: none; color: #9a9aa6; font-size: 11px; cursor: pointer; padding: 4px 2px; }
+    .dock button.active { color: #e2808e; font-weight: 700; }
+    .dock .plus-btn {
+      width: 44px; height: 44px; margin: 0 auto; border-radius: 999px;
+      background: #7c1f2b; color: #fff; font-size: 24px; font-weight: 800;
+      display: grid; place-items: center;
+    }
+    .chat-modal { position: fixed; inset: 0; background: #070709; z-index: 50; display: none; flex-direction: column; }
+    body.light .chat-modal { background: #f4f4f6; }
+    .chat-modal.open { display: flex; }
+    .chat-top {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      background: #121216; border-bottom: 1px solid rgba(255,255,255,0.09);
+    }
+    body.light .chat-top { background: #ffffff; }
+    .chat-avatar {
+      width: 40px; height: 40px; border-radius: 999px; object-fit: cover;
+      background: #232329; flex: 0 0 auto; border: 1px solid rgba(255,255,255,0.14);
+    }
+    .chat-sub { font-size: 12px; color: #9a9aa6; }
+    .round-icon-btn {
+      width: 36px; height: 36px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.12);
+      background: #1b1b22; color: #f5f5f7; display: grid; place-items: center; cursor: pointer; flex: 0 0 auto;
+    }
+    body.light .round-icon-btn { background: #ececf2; color: #111115; }
+    .messages { position: relative; flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+    .story-intro {
+      background: #141419; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 18px; overflow: hidden; margin-bottom: 2px;
+    }
+    body.light .story-intro { background: #ffffff; border-color: rgba(0,0,0,0.09); }
+    .intro-cover {
+      width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; background: #1c1c23;
+    }
+    .intro-tagline {
+      text-align: center; font-size: 19px; font-weight: 800; padding: 14px 16px 8px; line-height: 1.3;
+    }
+    .intro-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); text-align: center;
+      padding: 10px 12px 16px; gap: 8px;
+    }
+    .stat-val { font-size: 18px; font-weight: 800; color: #f5b942; }
+    body.light .stat-val { color: #7c1f2b; }
+    .stat-lbl { font-size: 12px; color: #9a9aa6; margin-top: 2px; }
+    .turn-wrap { display: flex; flex-direction: column; align-items: flex-start; max-width: 92%; }
+    .msg { padding: 13px 15px; border-radius: 16px; line-height: 1.52; font-size: 14px; }
+    .msg.user {
+      align-self: flex-end; max-width: 88%;
+      background: #7c1f2b; color: #f7f3f4; white-space: pre-wrap;
+    }
+    .msg.ai {
+      width: 100%; background: #1e1e23; color: #ececef;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    body.light .msg.ai { background: #ffffff; color: #111115; }
+    .meter-stack {
+      display: flex; flex-direction: column; gap: 4px;
+      margin-bottom: 12px; font-size: 14px; font-weight: 600; color: #f1f1f4;
+    }
+    body.light .meter-stack { color: #18181d; }
+    .meter-delta { color: #9a9aa6; font-size: 12px; font-weight: 500; margin-left: 4px; }
+    .expr-line { color: #9b9ba6; font-style: italic; font-size: 13.5px; margin: 5px 0; }
+    body.light .expr-line { color: #666673; }
+    .speech-line { color: #f4f4f7; font-weight: 400; margin: 5px 0; }
+    body.light .speech-line { color: #111115; }
+    .turn-actions { display: flex; gap: 8px; margin-top: 8px; }
+    .icon-pill {
+      height: 30px; min-width: 34px; padding: 0 10px; border-radius: 999px;
+      background: #1b1b21; color: #d6d6de; border: 1px solid rgba(255,255,255,0.09);
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .jump-bottom {
+      position: fixed; right: 16px; bottom: 84px; z-index: 55;
+      width: 38px; height: 38px; border-radius: 999px;
+      background: #25252d; color: #f5f5f7; border: 1px solid rgba(255,255,255,0.16);
+      display: none; place-items: center; cursor: pointer; box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+    }
+    .jump-bottom.show { display: grid; }
+    .sheet-backdrop {
+      position: fixed; inset: 0; z-index: 85; background: rgba(0,0,0,0.62);
+      display: none; align-items: flex-start; justify-content: center; padding: 54px 14px 14px;
+    }
+    .sheet-backdrop.open { display: flex; }
+    .sheet-card {
+      width: 100%; max-width: 440px; background: #1a1a20; color: #f5f5f7;
+      border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 14px;
+    }
+    body.light .sheet-card { background: #ffffff; color: #111115; }
+    .sheet-row {
+      width: 100%; background: none; border: none; color: inherit;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 10px; border-radius: 12px; font-size: 15px; cursor: pointer; text-align: left;
+    }
+    .sheet-row:hover { background: rgba(255,255,255,0.06); }
+    .sheet-left { display: flex; align-items: center; gap: 12px; }
+    .sheet-danger { color: #e25866; font-weight: 700; }
+    .popover-menu {
+      position: fixed; z-index: 80; min-width: 168px; background: #1c1c22;
+      border: 1px solid rgba(255,255,255,0.12); border-radius: 14px;
+      padding: 6px; display: none; flex-direction: column; box-shadow: 0 12px 28px rgba(0,0,0,0.55);
+    }
+    .popover-menu.open { display: flex; }
+    .popover-menu button {
+      background: none; border: none; color: #ececef; text-align: left;
+      padding: 10px 12px; border-radius: 10px; font-size: 13px; cursor: pointer;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .popover-menu button:hover { background: rgba(255,255,255,0.08); }
+    .popover-menu button.danger { color: #f06a78; }
+    .dots { display: inline-flex; gap: 4px; align-items: center; height: 18px; }
+    .dots span {
+      width: 6px; height: 6px; border-radius: 999px; background: #9a9aa6;
+      animation: bounce 1.1s infinite ease-in-out;
+    }
+    .dots span:nth-child(2) { animation-delay: 0.18s; }
+    .dots span:nth-child(3) { animation-delay: 0.36s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
+      40% { transform: translateY(-6px); opacity: 1; }
+    }
+    .suggest-box {
+      display: none; flex-direction: column; gap: 8px; padding: 8px 12px;
+      background: #101015; border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .suggest-box.open { display: flex; }
+    .suggest-btn {
+      text-align: left; background: #1c1c23; color: #f5f5f7;
+      border: 1px solid rgba(158,42,59,0.55); border-radius: 12px;
+      padding: 9px 12px; font-size: 13px; cursor: pointer;
+    }
+    .chat-bar {
+      display: flex; gap: 6px; align-items: center; padding: 10px;
+      background: #111115; border-top: 1px solid rgba(255,255,255,0.09);
+    }
+    body.light .chat-bar { background: #ffffff; }
+    .input-shell {
+      flex: 1; display: flex; align-items: flex-end; gap: 6px;
+      background: #232329; border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 22px; padding: 6px 8px 6px 14px;
+    }
+    .chat-textarea {
+      flex: 1; min-height: 32px; max-height: 120px; resize: none;
+      overflow-y: auto; margin: 0; padding: 4px 0; background: none; border: none;
+      color: #f5f5f7; font-size: 14px; line-height: 1.4; font-family: inherit;
+    }
+    .chat-textarea:focus { outline: none; }
+    .bulb-btn {
+      width: 34px; height: 34px; border-radius: 999px; border: none;
+      background: #33333c; color: #f2c97d; display: grid; place-items: center;
+      cursor: pointer; flex: 0 0 auto;
+    }
+    .send-circle {
+      width: 42px; height: 42px; border-radius: 999px; border: none;
+      background: #7c1f2b; color: #fff; display: grid; place-items: center;
+      cursor: pointer; flex: 0 0 auto;
+    }
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .preset-chip {
+      background: #1e1e26; color: #e2e2ea; border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 999px; padding: 6px 10px; font-size: 12px; cursor: pointer;
+    }
+    input, textarea, select {
+      width: 100%; background: #1b1b22; color: #f5f5f7;
+      border: 1px solid rgba(255,255,255,0.12); border-radius: 12px;
+      padding: 10px 12px; margin-bottom: 10px; font-family: inherit; font-size: 14px;
+    }
+    body.light input, body.light textarea, body.light select { background: #e9e9ef; color: #111115; }
+    .small-btn {
+      background: #1b1b22; color: #fff; border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 10px; padding: 8px 10px; cursor: pointer; font-size: 13px; flex: 0 0 auto;
+    }
+    .meter-row { display: grid; grid-template-columns: 1.3fr 0.7fr 0.8fr auto; gap: 6px; align-items: center; margin-bottom: 8px; }
+    .meter-row input { margin-bottom: 0; padding: 8px 10px; font-size: 13px; }
+    svg { display: block; }
+  </style>
+</head>
+<body>
+  <div class="login-screen" id="loginScreen" style="display:none;">
+    <div class="login-card">
+      <div class="brand" style="margin-bottom:6px;">kavana</div>
+      <div class="meta" style="margin-bottom:14px;">Ek baar Gemini API Key login karein. Baad mein har story ke waqt dobara nahi maangi jayegi.</div>
+      <label class="label">Gemini API Key</label>
+      <input id="loginApiKey" type="password" placeholder="AIza..." />
+      <label class="label">Model</label>
+      <input id="loginModel" value="gemini-3.5-flash-lite" />
+      <button class="btn-primary" id="loginSubmit">Continue to Kavana</button>
+    </div>
+  </div>
+
+  <div id="errBanner" style="display:none;background:#7f1d1d;color:#fff;padding:10px;font-size:12px;"></div>
+
+  <div class="topbar">
+    <div class="brand-row">
+      <div class="brand">kavana</div>
+      <div class="streak" id="streakBadge">🔥 0</div>
+    </div>
+    <div class="tabs" id="topTabs">
+      <button class="tab active" data-tab="for-you">For you</button>
+      <button class="tab" data-tab="new">New</button>
+      <button class="tab" data-tab="by-fans">By Fans</button>
+      <button class="tab" data-tab="top-50">Top 50</button>
+      <button class="tab" data-tab="romance">Romance</button>
+    </div>
+  </div>
+
+  <main class="container" id="view"></main>
+
+  <nav class="dock">
+    <button class="active" data-nav="home">🏠<br/>Home</button>
+    <button data-nav="search">🔍<br/>Search</button>
+    <button class="plus-btn" data-nav="create" title="Add Story">+</button>
+    <button data-nav="chats">💬<br/>Chats</button>
+    <button data-nav="store">⚙️<br/>Settings</button>
+  </nav>
+
+  <div class="chat-modal" id="chatModal">
+    <div class="chat-top">
+      <button class="round-icon-btn" id="closeChat" title="Back">←</button>
+      <img id="chatAvatar" class="chat-avatar" alt="" />
+      <div style="flex:1;min-width:0;">
+        <div id="chatTitle" style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+        <div id="chatSub" class="chat-sub">Roleplay · Romance</div>
+      </div>
+      <button class="round-icon-btn" id="notesBtn" title="Play Guide">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      </button>
+      <button class="round-icon-btn" id="moreSheetBtn" title="More">⋮</button>
+    </div>
+    <div class="messages" id="messages"></div>
+    <button class="jump-bottom" id="jumpBottom" title="Jump to latest">⌄</button>
+    <div class="suggest-box" id="suggestBox"></div>
+    <div class="chat-bar">
+      <div class="input-shell">
+        <textarea id="chatInput" class="chat-textarea" rows="1" placeholder="Type your message"></textarea>
+        <button class="bulb-btn" id="ideaBtn" title="Suggestions" aria-label="Suggestions">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.7.5 1.2 1.3 1.4 2.3h5.2c.2-1 .7-1.8 1.4-2.3A7 7 0 0 0 12 2Z"/>
+          </svg>
+        </button>
+      </div>
+      <button class="send-circle" id="sendBtn" title="Send" aria-label="Send">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="sheet-backdrop" id="sheetBackdrop">
+    <div class="sheet-card" onclick="event.stopPropagation()">
+      <div style="display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.08);">
+        <img id="sheetAvatar" class="chat-avatar" alt="" />
+        <div style="flex:1;">
+          <div id="sheetTitle" style="font-weight:700;"></div>
+          <div class="chat-sub">Roleplay · Romance</div>
+        </div>
+        <button class="round-icon-btn" id="closeSheet">✕</button>
+      </div>
+      <button class="sheet-row" id="sheetDarkBtn">
+        <span class="sheet-left">🌙 Dark mode</span>
+        <span id="sheetDarkState">ON</span>
+      </button>
+      <button class="sheet-row" id="sheetReplayBtn"><span class="sheet-left">↺ Replay</span></button>
+      <button class="sheet-row" id="sheetGuideBtn"><span class="sheet-left">📖 Play Guide</span></button>
+      <button class="sheet-row" id="sheetReportBtn"><span class="sheet-left">⚑ Report Story</span></button>
+      <button class="sheet-row" id="sheetShareBtn"><span class="sheet-left">↪ Share</span></button>
+      <div class="sheet-row" style="cursor:default;">
+        <span class="sheet-left"><span style="background:#f5b942;color:#111;border-radius:999px;padding:1px 6px;font-weight:800;font-size:12px;">k</span> This Story</span>
+        <span style="color:#f5b942;font-weight:700;">Free / BYOK</span>
+      </div>
+      <button class="sheet-row sheet-danger" id="sheetDeleteBtn">
+        <span class="sheet-left">🗑 Delete Chat</span>
+        <span style="font-size:12px;opacity:0.85;">Hold to delete</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="popover-menu" id="turnMenu">
+    <button id="menuCopy">Copy</button>
+    <button id="menuRegen">Regenerate</button>
+    <button id="menuReport">Report</button>
+    <button class="danger" id="menuDelete">Delete turn</button>
+  </div>
+
+  <script>
+    window.onerror = function(msg, src, line) {
+      const b = document.getElementById("errBanner");
+      b.style.display = "block";
+      b.textContent = "JS Error: " + msg + " (line " + line + ")";
+    };
+
+    const KEY = "kavana_studio_v6";
+    let state = {
+      apiKey: "", model: "gemini-3.5-flash-lite", streak: 0,
+      light: false, tab: "for-you", nav: "home", stories: [], chats: {}
+    };
+    try { const r = localStorage.getItem(KEY); if (r) state = Object.assign(state, JSON.parse(r)); } catch(e) {}
+
+    let activeId = null, isTyping = false, draftThumb = "", menuTurnIdx = null;
+    let draftMeters = [
+      { key: "love", label: "Love", emoji: "❤️", value: 0 },
+      { key: "hate", label: "Hate", emoji: "💔", value: 100 }
+    ];
+
+    const METER_PRESETS = {
+      romance: [
+        { key: "love", label: "Love", emoji: "❤️", value: 0 },
+        { key: "hate", label: "Hate", emoji: "💔", value: 100 }
+      ],
+      respect: [
+        { key: "respect", label: "Respect", emoji: "🫡", value: 13 },
+        { key: "heat", label: "Heat", emoji: "🔥", value: 39 },
+        { key: "turn", label: "Turn", emoji: "⏳", value: 17 }
+      ],
+      reputation: [
+        { key: "courage", label: "Courage", emoji: "❤️", value: 0 },
+        { key: "reputation", label: "Reputation", emoji: "🔥", value: 20 }
+      ],
+      influence: [
+        { key: "love", label: "Love", emoji: "❤️", value: 0 },
+        { key: "influence", label: "Influence", emoji: "👑", value: 0 }
+      ]
+    };
+
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {} }
+    function esc(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+    function cleanKey(k) { return String(k || "").replace(/[^\x20-\x7E]/g, "").trim(); }
+    function slugKey(label) { return (label || "meter").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "meter"; }
+
+    function checkLogin() {
+      const el = document.getElementById("loginScreen");
+      if (!state.apiKey) {
+        document.getElementById("loginModel").value = state.model || "gemini-3.5-flash-lite";
+        el.style.display = "flex";
+      } else el.style.display = "none";
+    }
+    document.getElementById("loginSubmit").onclick = () => {
+      const k = cleanKey(document.getElementById("loginApiKey").value);
+      const m = cleanKey(document.getElementById("loginModel").value) || "gemini-3.5-flash-lite";
+      if (!k) return alert("API Key daalo.");
+      state.apiKey = k; state.model = m; save(); checkLogin(); render();
+    };
+
+    function applyPreset(name) {
+      draftMeters = (METER_PRESETS[name] || METER_PRESETS.romance).map(m => ({ ...m }));
+      renderDraftMeters();
+    }
+
+    function renderDraftMeters() {
+      const wrap = document.getElementById("draftMeters");
+      if (!wrap) return;
+      wrap.innerHTML = draftMeters.map((m, i) => `
+        <div class="meter-row">
+          <input placeholder="Name" value="${esc(m.label)}" oninput="draftMeters[${i}].label=this.value;draftMeters[${i}].key=slugKey(this.value)" />
+          <input placeholder="👑" value="${esc(m.emoji)}" oninput="draftMeters[${i}].emoji=this.value" />
+          <input type="number" min="0" max="100" value="${m.value}" oninput="draftMeters[${i}].value=Math.max(0,Math.min(100,Number(this.value||0)))" />
+          <button class="small-btn" onclick="removeDraftMeter(${i})">✕</button>
+        </div>
+      `).join("");
+    }
+    function addDraftMeter() { draftMeters.push({ key: "respect", label: "Respect", emoji: "🫡", value: 0 }); renderDraftMeters(); }
+    function removeDraftMeter(i) { if (draftMeters.length > 1) { draftMeters.splice(i, 1); renderDraftMeters(); } }
+
+    function onThumbChange(e) {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        draftThumb = reader.result;
+        const prev = document.getElementById("thumbPreview");
+        if (prev) { prev.style.backgroundImage = `url('${draftThumb}')`; prev.textContent = ""; }
+      };
+      reader.readAsDataURL(f);
+    }
+
+    function render() {
+      document.body.classList.toggle("light", !!state.light);
+      document.getElementById("streakBadge").textContent = "🔥 " + state.streak;
+      document.querySelectorAll("#topTabs .tab").forEach(b => b.classList.toggle("active", b.dataset.tab === state.tab));
+      document.querySelectorAll(".dock button").forEach(b => b.classList.toggle("active", b.dataset.nav === state.nav));
+      const v = document.getElementById("view");
+
+      if (state.nav === "create") {
+        v.innerHTML = `
+          <div class="box">
+            <div class="hero-title">Add New Story</div>
+            <label class="label">Thumbnail Poster</label>
+            <input type="file" accept="image/*" onchange="onThumbChange(event)" />
+            <div id="thumbPreview" class="poster" style="max-width:160px;margin-bottom:10px;${draftThumb ? `background-image:url('${draftThumb}')` : ""}">${draftThumb ? "" : "Preview"}</div>
+            <label class="label">Story Title</label>
+            <input id="stTitle" placeholder="e.g. She Hates Me" />
+            <label class="label">Intro Tagline</label>
+            <input id="stTagline" placeholder="e.g. College ki sabse mushkil love story shuru karen?" />
+            <label class="label">Category</label>
+            <select id="stCat">
+              <option value="for-you">For you</option><option value="new">New</option>
+              <option value="by-fans">By Fans</option><option value="top-50">Top 50</option><option value="romance">Romance</option>
+            </select>
+            <label class="label">Greeting (Story Starting)</label>
+            <textarea id="stGreeting" rows="3" placeholder="Aap royal college me enter karte hai..."></textarea>
+            <label class="label">Character Definition & Play Guide</label>
+            <textarea id="stCharDef" rows="4" placeholder="Characters, roles, relations aur meter rules..."></textarea>
+            <label class="label">Meter Presets (Per Story)</label>
+            <div class="preset-row">
+              <button type="button" class="preset-chip" onclick="applyPreset('romance')">❤️ Love / 💔 Hate</button>
+              <button type="button" class="preset-chip" onclick="applyPreset('respect')">🫡 Respect / 🔥 Heat</button>
+              <button type="button" class="preset-chip" onclick="applyPreset('reputation')">❤️ Courage / 🔥 Reputation</button>
+              <button type="button" class="preset-chip" onclick="applyPreset('influence')">❤️ Love / 👑 Influence</button>
+            </div>
+            <div id="draftMeters"></div>
+            <button class="small-btn" style="margin-bottom:12px;" onclick="addDraftMeter()">+ Add Custom Meter</button>
+            <button class="btn-primary" onclick="addStory()">Save Story</button>
+          </div>`;
+        renderDraftMeters(); return;
+      }
+      if (state.nav === "store") {
+        v.innerHTML = `
+          <div class="box">
+            <div class="hero-title">API Settings</div>
+            <label class="label">Gemini API Key</label>
+            <input id="apiK" type="password" value="${esc(state.apiKey)}" />
+            <label class="label">Model</label>
+            <input id="modelK" value="${esc(state.model)}" />
+            <button class="btn-primary" onclick="saveApi()">Save Settings</button>
+          </div>`;
+        return;
+      }
+      if (state.nav === "chats") {
+        const ids = Object.keys(state.chats);
+        v.innerHTML = ids.length ? ids.map(id => {
+          const s = state.stories.find(x => x.id === id);
+          return s ? `<div class="box" onclick="openChat('${id}')"><b>${esc(s.title)}</b><div class="meta">Tap to continue</div></div>` : "";
+        }).join("") : `<div class="box"><div class="meta">No active chats yet.</div></div>`;
+        return;
+      }
+      if (!state.stories.length) {
+        v.innerHTML = `<div class="box"><div class="hero-title">Koi story nahi hai</div><div class="meta">Neeche + button se apni stories add karo.</div><button class="btn-primary" style="margin-top:10px;" onclick="state.nav='create';render();">+ Add Story</button></div>`;
+        return;
+      }
+      const q = state.nav === "search" ? (document.getElementById("qInp")?.value || "").toLowerCase() : "";
+      const list = state.stories.filter(s => !q || s.title.toLowerCase().includes(q));
+      v.innerHTML = (state.nav === "search" ? `<input id="qInp" placeholder="Search story..." value="${esc(q)}" oninput="render()" />` : "") +
+        `<div class="grid-2">${list.map(s => `
+          <div class="card" onclick="openChat('${s.id}')">
+            <div class="poster" style="${s.thumb ? `background-image:url('${s.thumb}')` : ""}">
+              <span class="poster-label">${esc(s.title)}</span>
+            </div>
+          </div>`).join("")}</div>`;
+    }
+
+    function addStory() {
+      const title = document.getElementById("stTitle").value.trim();
+      if (!title) return alert("Title daalo.");
+      const meters = draftMeters.filter(m => m.label.trim()).map(m => ({
+        key: slugKey(m.key || m.label), label: m.label.trim(),
+        emoji: (m.emoji || "✨").trim(), value: Math.max(0, Math.min(100, Number(m.value || 0)))
+      }));
+      state.stories.unshift({
+        id: "s_" + Date.now(), title,
+        tagline: document.getElementById("stTagline").value.trim() || "Apni kahani khud likho!",
+        cat: document.getElementById("stCat").value, thumb: draftThumb,
+        greeting: document.getElementById("stGreeting").value.trim(),
+        charDef: document.getElementById("stCharDef").value.trim(),
+        played: "12.4K", rating: "4.8",
+        meters: meters.length ? meters : [{ key: "love", label: "Love", emoji: "❤️", value: 0 }]
+      });
+      draftThumb = ""; save(); state.nav = "home"; render();
+    }
+    function saveApi() {
+      state.apiKey = cleanKey(document.getElementById("apiK").value);
+      state.model = cleanKey(document.getElementById("modelK").value) || "gemini-3.5-flash-lite";
+      save(); alert("Saved.");
+    }
+
+    function ensureChat(story) {
+      if (!state.chats[story.id]) {
+        const vals = {};
+        (story.meters || []).forEach(m => { vals[m.key] = m.value; });
+        state.chats[story.id] = {
+          vals,
+          memory: "",
+          messages: story.greeting ? [{ role: "ai", text: story.greeting, deltas: null, snap: { ...vals } }] : []
+        };
+      }
+      if (typeof state.chats[story.id].memory !== "string") state.chats[story.id].memory = "";
+      return state.chats[story.id];
+    }
+
+    function formatRichText(text) {
+      return String(text || "").split("\n").map(line => {
+        const trimmed = line.trim();
+        if (!trimmed) return "<br/>";
+        const hasExpr = /\*\?\([^)]+\)\*?\*|\*[^*]+\*/.test(trimmed);
+        const clean = esc(trimmed)
+          .replace(/\*?\(([^)]+)\)\*?/g, '<span class="expr-line">*($1)*</span>')
+          .replace(/\*([^*]+)\*/g, '<span class="expr-line">*$1*</span>');
+        return hasExpr ? `<div>${clean}</div>` : `<div class="speech-line">${clean}</div>`;
+      }).join("");
+    }
+
+    function scrollToBottom() {
+      const box = document.getElementById("messages");
+      requestAnimationFrame(() => requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }));
+    }
+
+    function drawMsgs(story, chat, shouldScroll = true) {
+      const box = document.getElementById("messages");
+      const meters = story.meters || [];
+      const intro = `
+        <div class="story-intro">
+          ${story.thumb ? `<img class="intro-cover" src="${story.thumb}" alt="" />` : ""}
+          <div class="intro-tagline">${esc(story.tagline || "Apni kahani khud likho!")}</div>
+          <div class="intro-stats">
+            <div><div class="stat-val">${esc(story.played || "12.4K")}</div><div class="stat-lbl">Played!</div></div>
+            <div><div class="stat-val">${esc(story.rating || "4.8")}</div><div class="stat-lbl">Rating</div></div>
+            <div><div class="stat-val">Free</div><div class="stat-lbl">Per Message</div></div>
+          </div>
+        </div>`;
+
+      let html = intro + (chat.messages || []).map((m, idx) => {
+        if (m.role === "user") return `<div class="msg user">${esc(m.text)}</div>`;
+        let meterStack = "";
+        if (m.snap) {
+          meterStack = `<div class="meter-stack">` + meters.map(md => {
+            const cur = m.snap[md.key] ?? 0;
+            const d = m.deltas ? Number(m.deltas[md.key] || 0) : null;
+            const deltaHtml = d === null ? "" : `<span class="meter-delta">(${d >= 0 ? "+" + d : d})</span>`;
+            return `<div>${esc(md.emoji)} ${esc(md.label)}: ${cur}/100${deltaHtml}</div>`;
+          }).join("") + `</div>`;
+        }
+        return `
+          <div class="turn-wrap">
+            <div class="msg ai">${meterStack}${formatRichText(m.text)}</div>
+            <div class="turn-actions">
+              <button class="icon-pill" title="Advance" onclick="send('', true)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M4 5l9 7-9 7V5zm9 0l9 7-9 7V5z"/></svg>
+              </button>
+              <button class="icon-pill" title="More" onclick="openTurnMenu(event, ${idx})">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+              </button>
+            </div>
+          </div>`;
+      }).join("");
+      if (isTyping) html += `<div class="turn-wrap"><div class="msg ai"><div class="dots"><span></span><span></span><span></span></div></div></div>`;
+      box.innerHTML = html;
+      if (shouldScroll) scrollToBottom();
+    }
+
+    function openTurnMenu(e, idx) {
+      e.stopPropagation();
+      menuTurnIdx = idx;
+      const menu = document.getElementById("turnMenu");
+      const r = e.currentTarget.getBoundingClientRect();
+      menu.style.left = Math.min(window.innerWidth - 186, Math.max(12, r.left)) + "px";
+      menu.style.top = Math.min(window.innerHeight - 190, r.bottom + 6) + "px";
+      menu.classList.add("open");
+    }
+    document.addEventListener("click", () => document.getElementById("turnMenu").classList.remove("open"));
+
+    function openChat(id) {
+      activeId = id;
+      const s = state.stories.find(x => x.id === id);
+      const chat = ensureChat(s);
+      document.getElementById("chatTitle").textContent = s.title;
+      document.getElementById("chatAvatar").src = s.thumb || "";
+      document.getElementById("suggestBox").classList.remove("open");
+      drawMsgs(s, chat, true);
+      document.getElementById("chatModal").classList.add("open");
+      scrollToBottom();
+    }
+
+    async function callGemini(story, chat, overridePrompt) {
+      const k = cleanKey(state.apiKey);
+      if (!k) throw new Error("Settings mein valid ASCII Gemini API key save karo.");
+      const mKeys = (story.meters || []).map(m => `${m.key} (${m.label})`).join(", ");
+      const sysPrompt = [
+        "You are an interactive Hinglish roleplay narrator. Continue the established story without resetting it.",
+        story.charDef ? `Character Definition / Play Guide:
+${story.charDef}` : "",
+        chat.memory ? `PERSISTENT STORY MEMORY — these established facts are canon and must be remembered:
+${chat.memory}` : "",
+        "STRICT PLAYER CHARACTER CONTROL:",
+        "- The user alone controls their own/player character.",
+        "- Never write, invent, assume, paraphrase, or continue the player's dialogue.",
+        "- Never narrate the player's actions, movements, thoughts, feelings, decisions, expressions, or reactions.",
+        "- Only narrate NPCs (other characters) and the environment, including NPC dialogue, actions, thoughts, and reactions.",
+        "- You may acknowledge only the exact actions or words the user explicitly provided; do not add what the player does next.",
+        "- Never make the player speak, move, decide, feel, or react, even to advance the scene.",
+        "- Stop at a natural point and leave the player's next action/dialogue to the user.",
+        "STORY CONTINUITY:",
+        "- Preserve established identities, backgrounds, relationships, secrets, promises, locations, and past events.",
+        "- Track which NPC knows each secret; do not let a character know something they have not learned.",
+        "- Do not contradict or silently change established facts.",
+        `Meters (0-100): ${mKeys}.`,
+        "Format NPC expressions/actions inside *(...)* and NPC dialogue inside quotes. Do not output player actions or dialogue.",
+        `End with ONE JSON delta object on the final line, e.g. {"${story.meters?.[0]?.key || "love"}":2}.`
+      ].filter(Boolean).join("\n\n");
+
+      const contents = chat.messages.slice(-20).map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text }] }));
+      if (overridePrompt) contents.push({ role: "user", parts: [{ text: overridePrompt }] });
+
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanKey(state.model) || "gemini-3.5-flash-lite")}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": k },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: sysPrompt }] }, contents })
+      });
+      const data = await res.json();
+      let reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || data?.error?.message || "No reply.";
+      const deltas = {};
+      (story.meters || []).forEach(m => { deltas[m.key] = 0; });
+      const match = reply.match(/\{[\s\S]*?\}\s*$/);
+      if (match) {
+        try {
+          const parsed = JSON.parse(match[0]);
+          Object.keys(deltas).forEach(k => {
+            const d = Number(parsed[k] || 0);
+            deltas[k] = d;
+            chat.vals[k] = Math.max(0, Math.min(100, Number(chat.vals[k] || 0) + d));
+          });
+          reply = reply.replace(match[0], "").trim();
+        } catch(e) {}
+      }
+      return { reply, deltas, snap: { ...chat.vals } };
+    }
+
+    async function updateStoryMemory(story, chat) {
+      const k = cleanKey(state.apiKey);
+      if (!k) return;
+      const recent = (chat.messages || []).slice(-36)
+        .map(m => `${m.role === "user" ? "PLAYER" : "NPC / NARRATOR"}: ${m.text}`)
+        .join("\n");
+      const memoryPrompt = [
+        "Update the persistent canon memory for this interactive roleplay.",
+        "Preserve important facts: player's stated identity/background, NPC identities and personalities, relationships, secrets and exactly which characters know each secret, promises, important events, locations, and unresolved plot threads.",
+        "Do not invent facts. Do not remove or change established facts unless the story explicitly corrects them.",
+        "Clearly distinguish established facts from rumours or uncertain information, and track what each NPC knows.",
+        "Never infer extra player actions, dialogue, thoughts, feelings, or decisions.",
+        "Return only the updated memory text, without a title, introduction, or code fence.",
+        "PLAY GUIDE:\n" + (story.charDef || ""),
+        "PREVIOUS MEMORY — preserve all still-valid facts:\n" + (chat.memory || "(No saved memory yet)"),
+        "RECENT CONVERSATION:\n" + recent
+      ].join("\n\n");
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanKey(state.model) || "gemini-3.5-flash-lite")}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": k },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: memoryPrompt }] }],
+            generationConfig: { temperature: 0.2, maxOutputTokens: 1400 }
+          })
+        });
+        const data = await res.json();
+        const updated = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim();
+        if (updated) {
+          chat.memory = updated.slice(0, 14000);
+          chat.memoryUpdatedAt = Date.now();
+          save();
+        }
+      } catch (e) {
+        // Keep the previous memory if the background update fails.
+      }
+    }
+
+    async function send(customText, isAdvance = false) {
+      if (!activeId || isTyping) return;
+      const inp = document.getElementById("chatInput");
+      const text = (customText ?? inp.value).trim();
+      if (!text && !isAdvance) return;
+      const s = state.stories.find(x => x.id === activeId);
+      const chat = ensureChat(s);
+      document.getElementById("suggestBox").classList.remove("open");
+
+      if (!isAdvance) { chat.messages.push({ role: "user", text }); inp.value = ""; inp.style.height = "32px"; }
+      isTyping = true; drawMsgs(s, chat, true);
+      try {
+        const out = await callGemini(s, chat, isAdvance ? "(Advance the scene naturally by one step without user speaking. Only NPCs and the environment may act; do not write or decide anything for the player.)" : null);
+        chat.messages.push({ role: "ai", text: out.reply, deltas: out.deltas, snap: out.snap });
+        state.streak += 1; save();
+        await updateStoryMemory(s, chat);
+      } catch (e) {
+        chat.messages.push({ role: "ai", text: "Error: " + e.message });
+      } finally { isTyping = false; drawMsgs(s, chat, true); }
+    }
+
+    function openSheet() {
+      const s = state.stories.find(x => x.id === activeId);
+      if (!s) return;
+      document.getElementById("sheetTitle").textContent = s.title;
+      document.getElementById("sheetAvatar").src = s.thumb || "";
+      document.getElementById("sheetDarkState").textContent = state.light ? "OFF" : "ON";
+      document.getElementById("sheetBackdrop").classList.add("open");
+    }
+    document.getElementById("moreSheetBtn").onclick = openSheet;
+    document.getElementById("closeSheet").onclick = () => document.getElementById("sheetBackdrop").classList.remove("open");
+    document.getElementById("sheetBackdrop").onclick = () => document.getElementById("sheetBackdrop").classList.remove("open");
+    document.getElementById("sheetDarkBtn").onclick = () => { state.light = !state.light; save(); render(); openSheet(); };
+    document.getElementById("sheetReplayBtn").onclick = () => {
+      delete state.chats[activeId]; save(); document.getElementById("sheetBackdrop").classList.remove("open"); openChat(activeId);
+    };
+    document.getElementById("sheetGuideBtn").onclick = () => {
+      const s = state.stories.find(x => x.id === activeId);
+      alert(s?.charDef || "Is story ke liye koi Play Guide nahi likhi gayi.");
+    };
+    document.getElementById("sheetReportBtn").onclick = () => alert("Story reported locally.");
+    document.getElementById("sheetShareBtn").onclick = () => {
+      if (navigator.clipboard) navigator.clipboard.writeText(location.href);
+      alert("Link copied.");
+    };
+
+    let holdTimer = null;
+    const delBtn = document.getElementById("sheetDeleteBtn");
+    const startHold = () => {
+      holdTimer = setTimeout(() => {
+        delete state.chats[activeId];
+        save();
+        document.getElementById("sheetBackdrop").classList.remove("open");
+        document.getElementById("chatModal").classList.remove("open");
+        render();
+      }, 650);
+    };
+    const cancelHold = () => { if (holdTimer) clearTimeout(holdTimer); };
+    delBtn.addEventListener("pointerdown", startHold);
+    delBtn.addEventListener("pointerup", cancelHold);
+    delBtn.addEventListener("pointerleave", cancelHold);
+
+    document.getElementById("menuCopy").onclick = () => {
+      const msg = state.chats[activeId]?.messages?.[menuTurnIdx];
+      if (msg && navigator.clipboard) navigator.clipboard.writeText(msg.text);
+    };
+    document.getElementById("menuRegen").onclick = async () => {
+      if (!activeId || isTyping || menuTurnIdx === null) return;
+      const s = state.stories.find(x => x.id === activeId);
+      const chat = ensureChat(s);
+      chat.messages.splice(menuTurnIdx);
+      isTyping = true; drawMsgs(s, chat, true);
+      try {
+        const out = await callGemini(s, chat, "(Regenerate the previous reply in a fresh way.)");
+        chat.messages.push({ role: "ai", text: out.reply, deltas: out.deltas, snap: out.snap });
+        save();
+      } finally { isTyping = false; drawMsgs(s, chat, true); }
+    };
+    document.getElementById("menuReport").onclick = () => alert("Turn reported locally.");
+    document.getElementById("menuDelete").onclick = () => {
+      const chat = state.chats[activeId];
+      if (!chat || menuTurnIdx === null) return;
+      chat.messages.splice(menuTurnIdx, 1);
+      save(); drawMsgs(state.stories.find(x => x.id === activeId), chat, false);
+    };
+
+    async function showSuggestions() {
+      const k = cleanKey(state.apiKey);
+      if (!activeId || !k) return;
+      const s = state.stories.find(x => x.id === activeId);
+      const chat = ensureChat(s);
+      const box = document.getElementById("suggestBox");
+      box.innerHTML = `<div class="meta">Suggestions aa rahe hain...</div>`;
+      box.classList.add("open");
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanKey(state.model) || "gemini-3.5-flash-lite")}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": k },
+          body: JSON.stringify({ contents: [...chat.messages.slice(-6).map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text }] })), { role: "user", parts: [{ text: "Give 2 short Hinglish reply options. Output ONLY JSON array of 2 strings." }] }] })
+        });
+        const data = await res.json();
+        const match = (data?.candidates?.[0]?.content?.parts?.[0]?.text || "[]").match(/\[[\s\S]*\]/);
+        const opts = match ? JSON.parse(match[0]) : ["Main shanti se jawab deta hoon.", "Main gusse mein aage badhta hoon."];
+        box.innerHTML = opts.slice(0, 2).map(o => `<button class="suggest-btn" onclick="send(${JSON.stringify(String(o))})">${esc(o)}</button>`).join("");
+      } catch {
+        box.innerHTML = `<button class="suggest-btn" onclick="send('Main shanti se jawab deta hoon.')">Main shanti se jawab deta hoon.</button>`;
+      }
+    }
+
+    const msgBox = document.getElementById("messages");
+    const jumpBtn = document.getElementById("jumpBottom");
+    msgBox.addEventListener("scroll", () => {
+      const nearBottom = msgBox.scrollHeight - msgBox.scrollTop - msgBox.clientHeight < 140;
+      jumpBtn.classList.toggle("show", !nearBottom);
+    });
+    jumpBtn.onclick = scrollToBottom;
+
+    const ci = document.getElementById("chatInput");
+    ci.addEventListener("input", () => { ci.style.height = "32px"; ci.style.height = Math.min(120, ci.scrollHeight) + "px"; });
+    document.querySelectorAll("#topTabs .tab").forEach(b => b.onclick = () => { state.tab = b.dataset.tab; state.nav = "home"; render(); });
+    document.querySelectorAll(".dock button").forEach(b => b.onclick = () => { state.nav = b.dataset.nav; render(); });
+    document.getElementById("closeChat").onclick = () => document.getElementById("chatModal").classList.remove("open");
+    document.getElementById("notesBtn").onclick = () => document.getElementById("sheetGuideBtn").click();
+    document.getElementById("sendBtn").onclick = () => send();
+    document.getElementById("ideaBtn").onclick = showSuggestions;
+
+    checkLogin(); render();
+  </script>
+</body>
+</html>
